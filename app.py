@@ -30,8 +30,9 @@ st.caption("Har recurring character ko alag line mein likhein. Appearance detail
 characters_text = st.text_area("Character details", height=150,
     placeholder="Radha: 22-year-old woman, long black braid, yellow saree, expressive eyes\nMohan: 25-year-old man, short wavy hair, cream kurta...")
 
-st.subheader("3. Scene planning")
-scene_size = st.selectbox("Approximate scene length", ["5–8 seconds", "8–12 seconds", "12–20 seconds"])
+st.subheader("3. Episode and scene planning")
+episode_minutes = st.selectbox("Target total episode length", [1, 3, 5, 10, 15], index=3, format_func=lambda x: f"{x} minute(s)")
+scene_size = st.selectbox("Approximate length of each scene", ["5–8 seconds", "8–12 seconds", "12–20 seconds"])
 camera_notes = st.text_input("Overall direction",
     "Clear expressions, readable staging, gentle cinematic camera movement, consistent character design")
 
@@ -59,6 +60,7 @@ if st.button("Create storyboard draft", type="primary", use_container_width=True
         st.session_state["draft"] = {
             "project": project_name, "style": visual_style,
             "aspect_ratio": aspect_ratio, "language": language,
+            "target_episode_minutes": episode_minutes,
             "scene_length": scene_size, "direction": camera_notes,
             "characters": parse_characters(characters_text),
             "scenes": [{"scene": i + 1, "script_beat": beat, "visual_prompt": ""}
@@ -70,7 +72,15 @@ if "draft" in st.session_state:
     draft = st.session_state["draft"]
     st.divider()
     st.subheader("4. Review and edit scene beats")
-    st.info("Yeh first-pass text segmentation hai, AI-generated final storyboard nahi. Har scene ko review aur edit karein.")
+    scene_seconds = {"5–8 seconds": 6.5, "8–12 seconds": 10, "12–20 seconds": 16}[draft["scene_length"]]
+    estimated_scene_count = round(draft["target_episode_minutes"] * 60 / scene_seconds)
+    st.info(
+        f"Target episode: {draft['target_episode_minutes']} minute(s). "
+        f"At about {scene_seconds:g} seconds per scene, plan for roughly "
+        f"{estimated_scene_count} scenes. Your pasted script is split into {len(draft['scenes'])} draft beats; "
+        "add more script/action beats if needed. This is a planning estimate, not automatic video generation."
+    )
+    st.caption("Yeh first-pass text segmentation hai, AI-generated final storyboard nahi. Har scene ko review aur edit karein.")
     for scene in draft["scenes"]:
         with st.expander(f"Scene {scene['scene']}", expanded=scene["scene"] == 1):
             scene["script_beat"] = st.text_area("Narration / dialogue / action",
