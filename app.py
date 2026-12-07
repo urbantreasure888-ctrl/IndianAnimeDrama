@@ -45,6 +45,9 @@ def split_script_units(text):
         line = raw_line.strip()
         if not line:
             continue
+        # Treat a script title as title-card metadata, not as a spoken story scene.
+        if re.match(r"^(title|heading)\\s*:", line, flags=re.IGNORECASE):
+            continue
         for part in re.split(r"(?<=[.!?।])\s+", line):
             if part.strip():
                 units.append(part.strip())
